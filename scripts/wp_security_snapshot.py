@@ -235,6 +235,33 @@ def print_table(rows, fields):
     print(border)
 
 
+def print_summary(summary):
+    def names(values):
+        return ", ".join(text_cell(value) for value in values) if values else "none"
+
+    metrics = [
+        ("Regular plugins", summary["regular_plugins"]),
+        ("Active plugins", summary["active_plugins"]),
+        ("Inactive plugins", summary["inactive_plugins"]),
+        ("Inventory-only plugins", names(summary["inventory_only_plugins"])),
+        ("Available plugin updates", names(summary["plugin_updates_available"])),
+        ("Accepted update exceptions", names(summary["accepted_update_exceptions"])),
+        ("Actionable plugin updates", names(summary["actionable_plugin_updates"])),
+        ("Available theme updates", names(summary["theme_updates_available"])),
+        ("Scheduled events", summary["scheduled_events"]),
+    ]
+    metrics.extend((f"Plugin integrity {status}", count)
+                   for status, count in summary["plugin_integrity"].items())
+    metrics.extend([
+        ("Findings present", "yes" if summary["findings_present"] else "no"),
+        ("Overall status", summary["status"]),
+        ("Exit code", summary["exit_code"]),
+    ])
+    width = max(len(label) for label, _ in metrics)
+    for label, value in metrics:
+        print(f"{label:<{width}} : {value}")
+
+
 def print_text(report):
     print("WordPress security snapshot (read-only)")
     print("Version:", report["script_version"])
@@ -261,7 +288,7 @@ def print_text(report):
     for message in report["exception_errors"]:
         print("Error:", message)
     print("\n== Summary ==")
-    print(json.dumps(report["summary"], indent=2))
+    print_summary(report["summary"])
     print("Checksum discrepancies are not proof of malware.")
     print("Exclusions, MU plugins and drop-ins are not verified; no security guarantee.")
 
