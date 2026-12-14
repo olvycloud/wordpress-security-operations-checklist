@@ -44,6 +44,28 @@ class Diagnostics(unittest.TestCase):
         with self.assertRaises(snapshot.argparse.ArgumentTypeError):
             snapshot.exclusions("--all")
 
+    def test_inventory_text_table(self):
+        import io
+        from contextlib import redirect_stdout
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            snapshot.print_table(
+                [{"name": "example", "status": "active", "update": False}],
+                ("name", "status", "update"))
+        output = stream.getvalue()
+        self.assertIn("| name", output)
+        self.assertIn("| example", output)
+        self.assertIn("false", output)
+        self.assertNotIn('{"name":', output)
+
+    def test_empty_inventory_text_table(self):
+        import io
+        from contextlib import redirect_stdout
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            snapshot.print_table([], ("name",))
+        self.assertEqual(stream.getvalue(), "(no entries)\n")
+
     def test_report(self):
         import json
         plugins = [
