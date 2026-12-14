@@ -235,6 +235,61 @@ def print_table(rows, fields):
     print(border)
 
 
+INTEGRITY_DETAILS = {
+    "PASS": "Checksums verified",
+    "WARN": "Review warnings",
+    "FAIL": "Integrity discrepancies",
+    "UNVERIFIED": "Verification incomplete",
+    "ERROR": "Diagnostic error",
+    "EXCLUDED": "Operator-requested exception",
+}
+
+
+def integrity_findings(result):
+    """Render structured file findings, falling back to original command output."""
+    stdout = result.get("stdout", "").strip()
+    if stdout.startswith("["):
+        try:
+            rows = json.loads(stdout)
+        except ValueError:
+            rows = None
+        if isinstance(rows, list) and rows and all(
+            isinstance(row, dict)
+            and row.get("plugin_name") == result["name"]
+            and isinstance(row.get("file"), str)
+            and isinstance(row.get("message"), str)
+            for row in rows
+        ):
+            yield from (f"{row['file']}: {row['message']}" for row in rows)
+            stdout = ""
+    if stdout:
+        yield from stdout.splitlines()
+    for key in ("stderr", "execution_error", "reason"):
+        if result.get(key):
+            yield from result[key].rstrip().splitlines()
+
+
+def print_plugin_integrity(results):
+    print("\n== Plugin integrity ==")
+    print_table(
+        [{"Plugin": result["name"], "Status": result["status"],
+          "Details": INTEGRITY_DETAILS.get(result["status"], "Review required")}
+         for result in results],
+        ("Plugin", "Status", "Details"),
+    )
+    # Keep unexpected diagnostics even if the command reported success.
+    findings = [result for result in results
+                if result["status"] not in {"PASS", "EXCLUDED"}
+                or result.get("stderr", "").strip()]
+    if findings:
+        print("\n== Plugin integrity findings ==")
+        for result in findings:
+            print(f"[{result['status']}] {text_cell(result['name'])}")
+            details = list(integrity_findings(result))
+            for line in details or ["No further diagnostic output."]:
+                print("  " + text_cell(line))
+
+
 def print_summary(summary):
     def names(values):
         return ", ".join(text_cell(value) for value in values) if values else "none"
@@ -279,12 +334,7 @@ def print_text(report):
         for key in ("stderr", "execution_error", "parse_error"):
             if result.get(key):
                 print(result[key].rstrip())
-    print("\n== Plugin integrity ==")
-    for result in report["plugin_integrity"]:
-        print(f"{result['name']}: {result['status']}")
-        for key in ("stdout", "stderr", "execution_error", "reason"):
-            if result.get(key):
-                print(result[key].rstrip())
+    print_plugin_integrity(report["plugin_integrity"])
     for message in report["exception_errors"]:
         print("Error:", message)
     print("\n== Summary ==")
