@@ -66,6 +66,53 @@ class Diagnostics(unittest.TestCase):
             snapshot.print_table([], ("name",))
         self.assertEqual(stream.getvalue(), "(no entries)\n")
 
+    def test_plugin_integrity_table(self):
+        import io
+        from contextlib import redirect_stdout
+        results = [
+            dict(name="normal", status="PASS", **response("Success: Verified 1 of 1 plugins.")),
+            dict(name="custom", status="EXCLUDED", reason="operator-requested checksum exception"),
+        ]
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            snapshot.print_plugin_integrity(results)
+        output = stream.getvalue()
+        self.assertIn("| normal", output)
+        self.assertIn("Checksums verified", output)
+        self.assertIn("Operator-requested exception", output)
+        self.assertNotIn("Success: Verified", output)
+        self.assertNotIn("Plugin integrity findings", output)
+
+    def test_plugin_integrity_findings(self):
+        import io
+        from contextlib import redirect_stdout
+        results = [
+            dict(name="modified", status="FAIL", **response(
+                '[{"plugin_name":"modified","file":"x.php","message":"Checksum does not match"}]',
+                "Error: No plugins verified.", 1)),
+            dict(name="premium", status="UNVERIFIED", **response(
+                stderr="Warning: Could not retrieve checksums", code=1)),
+            dict(name="broken", status="ERROR", **response(error="timeout")),
+            dict(name="odd", status="WARN", **response("[invalid", code=1)),
+            dict(name="noisy", status="PASS", **response(
+                "Success: Verified 1 of 1 plugins.", "Unexpected diagnostic")),
+        ]
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            snapshot.print_plugin_integrity(results)
+        output = stream.getvalue()
+        self.assertIn("Plugin integrity findings", output)
+        self.assertIn("[FAIL] modified", output)
+        self.assertIn("x.php: Checksum does not match", output)
+        self.assertIn("Error: No plugins verified.", output)
+        self.assertIn("[UNVERIFIED] premium", output)
+        self.assertIn("Could not retrieve checksums", output)
+        self.assertIn("[ERROR] broken", output)
+        self.assertIn("timeout", output)
+        self.assertIn("[invalid", output)
+        self.assertIn("Unexpected diagnostic", output)
+        self.assertNotIn('"plugin_name"', output)
+
     def test_report(self):
         import json
         plugins = [
