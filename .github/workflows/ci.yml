@@ -1,0 +1,24 @@
+name: Diagnostics CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bash syntax and ShellCheck
+        run: |
+          bash -n scripts/wp-security-snapshot.sh
+          shellcheck scripts/wp-security-snapshot.sh
+      - name: Python unit tests
+        run: python3 -B -m unittest discover -s tests -v
+      - name: CLI smoke tests
+        run: |
+          bash scripts/wp-security-snapshot.sh --version
+          bash scripts/wp-security-snapshot.sh --help
