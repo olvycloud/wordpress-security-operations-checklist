@@ -200,6 +200,41 @@ def make_report(root, timeout, checksum_exclusions, update_exclusions):
     return report
 
 
+INVENTORY_TABLES = {
+    "plugin_inventory": ("plugins", ("name", "status", "version", "update", "auto_update")),
+    "theme_inventory": ("themes", ("name", "status", "version", "update")),
+    "scheduled_events": ("cron_events", ("hook", "next_run_relative", "recurrence")),
+}
+
+
+def text_cell(value):
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return str(value).lower()
+    # Keep terminal control characters out of inventory cells.
+    return "".join(char if char.isprintable() else repr(char)[1:-1]
+                   for char in str(value))
+
+
+def print_table(rows, fields):
+    if not rows:
+        print("(no entries)")
+        return
+    cells = [[text_cell(row[field]) for field in fields] for row in rows]
+    widths = [max(len(field), *(len(row[i]) for row in cells))
+              for i, field in enumerate(fields)]
+    border = "+" + "+".join("-" * (width + 2) for width in widths) + "+"
+    def line(values):
+        return "| " + " | ".join(value.ljust(width) for value, width in zip(values, widths)) + " |"
+    print(border)
+    print(line(fields))
+    print(border)
+    for row in cells:
+        print(line(row))
+    print(border)
+
+
 def print_text(report):
     print("WordPress security snapshot (read-only)")
     print("Version:", report["script_version"])
@@ -208,7 +243,13 @@ def print_text(report):
     print("Do not publish this inventory without reviewing sensitive context.")
     for name, result in report["checks"].items():
         print(f"\n== {name} [{result['status']}] ==")
-        for key in ("stdout", "stderr", "execution_error", "parse_error"):
+        table = INVENTORY_TABLES.get(name)
+        if table and result["status"] == "PASS":
+            row_key, fields = table
+            print_table(report[row_key], fields)
+        elif result.get("stdout"):
+            print(result["stdout"].rstrip())
+        for key in ("stderr", "execution_error", "parse_error"):
             if result.get(key):
                 print(result[key].rstrip())
     print("\n== Plugin integrity ==")
