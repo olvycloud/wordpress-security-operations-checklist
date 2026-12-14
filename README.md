@@ -56,4 +56,4 @@ This repository is a checklist and a diagnostic aid, **not a security scanner, c
 
 Contributions that improve accuracy, portability, or verification guidance are welcome. Do not include production credentials, client names, proprietary logs, or personal data in issues or pull requests.
 
-**License:** Choose and add an appropriate license before publishing if you want to permit third-party reuse. No license has been assigned in this package.
+**License:** MIT License — Copyright © 2026 Olvy s. r. o.
