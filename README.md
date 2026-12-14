@@ -7,7 +7,7 @@ Designed for WordPress and WooCommerce site owners, agencies, and operations tea
 ## What this repository provides
 
 - [`CHECKLIST.md`](CHECKLIST.md): a reusable deployment and verification checklist.
-- [`scripts/wp-security-snapshot.sh`](scripts/wp-security-snapshot.sh): a **read-only** WP-CLI snapshot of core/plugin/theme versions, available updates, checksums, and scheduled tasks.
+- [`scripts/wp-security-snapshot.sh`](scripts/wp-security-snapshot.sh): a diagnostic-only WP-CLI snapshot of core/plugin/theme versions, available updates, checksums, and scheduled tasks.
 
 The snapshot script does **not** make WordPress changes, disable plugins, update software, or run malware cleanup. It does contact WordPress.org for some checks and should be used with the website owner's authorization. Its output may reveal installed components and versions; do not publish customer reports without review.
 
@@ -22,7 +22,35 @@ chmod +x scripts/wp-security-snapshot.sh
 ./scripts/wp-security-snapshot.sh /var/www/example.com/public
 ```
 
-The argument is the absolute directory containing `wp-config.php` or the appropriate WordPress root; modify it for your installation. WP-CLI must already be installed and able to access the website's database.
+The argument is the absolute directory containing `wp-config.php` or the appropriate WordPress root; modify it for your installation. Python 3 (standard library only), Bash and WP-CLI must already be installed. WP-CLI must be able to access the website's database.
+
+### Diagnostic options
+
+```bash
+./scripts/wp-security-snapshot.sh --help
+./scripts/wp-security-snapshot.sh --version
+./scripts/wp-security-snapshot.sh /var/www/example.com/public --format=json
+./scripts/wp-security-snapshot.sh /var/www/example.com/public \
+  --exclude-checksums=custom-plugin \
+  --exclude-updates=frozen-plugin --timeout=120
+```
+
+Keep site-specific exceptions in local operational records. Checksum exceptions are not verified; update exceptions suppress only actionable update alerts. Both remain visible in inventory. Unknown exclusion names cause an incomplete result. Review exclusions regularly.
+
+Each regular plugin is checked separately, including inactive plugins. Must-use plugins and drop-ins are listed but not checksum-verified by this version. WordPress.org coverage is limited; a skipped check is not a pass. Update availability depends on WP-CLI and WordPress update metadata and may be stale or incomplete for proprietary plugins.
+
+Exit codes: `0` no actionable findings among completed checks (not a security guarantee); `1` findings requiring review; `2` invalid arguments, incomplete verification or execution errors. Incomplete checks take precedence over findings. JSON reports use schema version 1 and include raw command output; invocation errors are sent to stderr. Timeout is per command, not the entire scan. Reports contain sensitive inventory and paths.
+
+WP-CLI can load site configuration and must-use plugins even with `--skip-plugins --skip-themes`; WordPress update queries may refresh caches. Run only on trusted, authorized installations, as the site account. This is diagnostic-only, not a forensic isolation tool.
+
+### Development checks
+
+```bash
+bash -n scripts/wp-security-snapshot.sh
+shellcheck scripts/wp-security-snapshot.sh
+python3 -B -m unittest discover -s tests -v
+```
+
 
 If you need to save the output, redirect it to a restricted location and protect it as operational information.
 
