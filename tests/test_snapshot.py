@@ -1,0 +1,76 @@
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import wp_security_snapshot as snapshot
+
+
+def response(stdout="", stderr="", code=0, error=None):
+    return dict(stdout=stdout, stderr=stderr, exit_code=code, execution_error=error)
+
+
+class Diagnostics(unittest.TestCase):
+    def test_pass(self):
+        self.assertEqual(snapshot.plugin_status(response("Success: Verified 1 of 1 plugins."), "example"), "PASS")
+
+    def test_mismatch(self):
+        self.assertEqual(snapshot.plugin_status(response(
+            '[{"plugin_name":"example","file":"x.php","message":"Checksum does not match"}]',
+            "Error: No plugins verified.", 1), "example"), "FAIL")
+
+    def test_added_file(self):
+        self.assertEqual(snapshot.plugin_status(response(
+            '[{"plugin_name":"example","file":"x.php","message":"File was added"}]', code=1), "example"), "FAIL")
+
+    def test_unavailable(self):
+        self.assertEqual(snapshot.plugin_status(response(
+            stderr="Warning: Could not retrieve the checksums for version 1 of plugin example, skipping.", code=1), "example"), "UNVERIFIED")
+
+    def test_timeout(self):
+        self.assertEqual(snapshot.plugin_status(response(error="timeout"), "example"), "ERROR")
+
+    def test_unexpected_output(self):
+        self.assertEqual(snapshot.plugin_status(response("unexpected"), "example"), "ERROR")
+
+    def test_malformed_json(self):
+        self.assertEqual(snapshot.plugin_status(response("[invalid", code=1), "example"), "ERROR")
+
+    def test_core_mismatch(self):
+        self.assertEqual(snapshot.core_status(response(stderr="Warning: File doesn't verify against checksum: wp-load.php", code=1)), "FAIL")
+
+    def test_invalid_slug(self):
+        with self.assertRaises(snapshot.argparse.ArgumentTypeError):
+            snapshot.exclusions("--all")
+
+    def test_report(self):
+        import json
+        plugins = [
+            dict(name="custom", status="active", version="1", update="available", auto_update="off"),
+            dict(name="normal", status="inactive", version="1", update="none", auto_update="off"),
+            dict(name="object-cache.php", status="dropin", version="", update=False, auto_update="off"),
+        ]
+        def fake(root, timeout, *args):
+            if args[:2] == ("plugin", "list"):
+                return response(json.dumps(plugins))
+            if args[:2] in (("theme", "list"), ("cron", "event")):
+                return response("[]")
+            if args[:2] == ("plugin", "verify-checksums"):
+                self.assertEqual(args[2], "normal")
+                return response("Success: Verified 1 of 1 plugins.")
+            return response("Success: OK")
+        with patch.object(snapshot, "run_wp", side_effect=fake):
+            report = snapshot.make_report(Path("/example"), 120, {"custom"}, {"custom"})
+            self.assertEqual(report["summary"]["exit_code"], 0)
+            self.assertEqual(report["summary"]["plugin_integrity"]["EXCLUDED"], 1)
+            self.assertEqual(report["summary"]["accepted_update_exceptions"], ["custom"])
+            self.assertEqual(report["summary"]["inventory_only_plugins"], ["object-cache.php"])
+            report = snapshot.make_report(Path("/example"), 120, {"custom"}, set())
+            self.assertEqual(report["summary"]["exit_code"], 1)
+            report = snapshot.make_report(Path("/example"), 120, {"custom", "typo"}, {"custom"})
+            self.assertEqual(report["summary"]["exit_code"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
