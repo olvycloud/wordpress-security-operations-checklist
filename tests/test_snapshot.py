@@ -88,6 +88,20 @@ class Diagnostics(unittest.TestCase):
             self.assertEqual(report["summary"]["plugin_integrity"]["EXCLUDED"], 1)
             self.assertEqual(report["summary"]["accepted_update_exceptions"], ["custom"])
             self.assertEqual(report["summary"]["inventory_only_plugins"], ["object-cache.php"])
+            import io
+            from contextlib import redirect_stdout
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                snapshot.print_summary(report["summary"])
+            output = stream.getvalue()
+            lines = dict(line.split(" : ", 1) for line in output.splitlines())
+            lines = {label.rstrip(): value for label, value in lines.items()}
+            self.assertEqual(lines["Overall status"], "NO_ACTIONABLE_FINDINGS")
+            self.assertEqual(lines["Exit code"], "0")
+            self.assertEqual(lines["Plugin integrity EXCLUDED"], "1")
+            self.assertEqual(lines["Accepted update exceptions"], "custom")
+            self.assertEqual(lines["Actionable plugin updates"], "none")
+            self.assertNotIn('"regular_plugins"', output)
             report = snapshot.make_report(Path("/example"), 120, {"custom"}, set())
             self.assertEqual(report["summary"]["exit_code"], 1)
             report = snapshot.make_report(Path("/example"), 120, {"custom", "typo"}, {"custom"})
