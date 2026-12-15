@@ -11,7 +11,7 @@ import shutil
 import subprocess
 import sys
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 REGULAR = {"active", "inactive", "active-network"}
 SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 DISCREPANCIES = {"Checksum does not match", "File was added",
