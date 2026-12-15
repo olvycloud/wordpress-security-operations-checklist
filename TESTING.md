@@ -2,6 +2,17 @@
 
 This document records confirmed validation of the toolkit, not the security status of any website. Production reports, hostnames, installation paths, component versions, client details, and site-specific exceptions must remain private.
 
+## v0.2.1 — documentation-only patch (release candidate)
+
+This patch corrects the release validation record and updates the reported script version. It does not change diagnostic behavior.
+
+### 2026-12-15 — Documentation correction
+
+- Corrected the validation log to remove obsolete statements that v0.2.0 release validation and publication were still pending.
+- Confirmed the v0.2.0 tag, GitHub pre-release, successful release workflow, and final main-branch CI.
+- No production diagnostic behavior changed; the v0.2.0 production text and JSON validation results remain applicable.
+- v0.2.1 release publication and its final CI validation are pending.
+
 ## v0.2.0 — published as a pre-release on 2026-12-15
 
 ### 2026-12-14 — Initial production validation

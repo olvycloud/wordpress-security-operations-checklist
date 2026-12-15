@@ -12,6 +12,9 @@ def response(stdout="", stderr="", code=0, error=None):
 
 
 class Diagnostics(unittest.TestCase):
+    def test_version(self):
+        self.assertEqual(snapshot.VERSION, "0.2.1")
+
     def test_pass(self):
         self.assertEqual(snapshot.plugin_status(response("Success: Verified 1 of 1 plugins."), "example"), "PASS")
 

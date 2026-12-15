@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-12-15 (documentation-only patch)
+
+- Correct the validation log to reflect completed v0.2.0 testing and publication.
+- Update the reported script version to `0.2.1`; diagnostic behavior is unchanged.
+
 ## 0.2.0 — 2026-12-15
 
 - Add independently configurable checksum and update exceptions.
