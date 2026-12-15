@@ -1,0 +1,95 @@
+name: One-time v0.2.0 publisher
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-v0.2.0.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Validate, tag and publish v0.2.0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RELEASE_TAG: v0.2.0
+      RELEASE_SHA: 1aab6eb964c785669dbfdabdce45c0f68adabe015bb1919c1fea179d70eb7884
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the validated release commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 1aab6eb964c785669dbfdabdce45c0f68adabe015bb1919c1fea179d70eb7884
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Verify release target and ensure tag is unused
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          git fetch origin main
+          test "$(git rev-parse origin/main^)" = "$RELEASE_SHA"
+          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing tag $RELEASE_TAG" >&2
+            exit 1
+          fi
+
+      - name: Repeat release validation
+        run: |
+          bash -n scripts/wp-security-snapshot.sh
+          shellcheck scripts/wp-security-snapshot.sh
+          python3 -B -m unittest discover -s tests -v
+          bash scripts/wp-security-snapshot.sh --version
+          bash scripts/wp-security-snapshot.sh --help >/dev/null
+
+      - name: Create and push annotated release tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$RELEASE_TAG" "$RELEASE_SHA" -m "Release $RELEASE_TAG"
+          git push origin "refs/tags/$RELEASE_TAG"
+          test "$(git rev-parse "$RELEASE_TAG^{}")" = "$RELEASE_SHA"
+
+      - name: Publish GitHub pre-release
+        run: |
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          ## What's new
+
+          - Independently configurable plugin checksum and update exclusions.
+          - Per-plugin integrity classifications: PASS, WARN, FAIL, UNVERIFIED, ERROR and EXCLUDED.
+          - Readable text tables for plugin, theme, scheduled-event and plugin-integrity reports.
+          - Separate detailed integrity findings and a human-readable summary.
+          - Structured JSON output (schema version 1).
+          - Command timeouts, argument validation, help/version options and defined exit codes.
+          - ShellCheck, automated tests and GitHub Actions CI.
+          - Step-by-step Getting Started documentation, including WP-CLI prerequisites and installation guidance.
+          - Guidance for securely storing private text and JSON reports.
+
+          ## Validation
+
+          - 14 automated unit tests passed.
+          - Bash syntax and ShellCheck passed.
+          - GitHub Actions validation passed.
+          - Human-readable and JSON reports were successfully validated on an authorized production WordPress installation.
+
+          ## Requirements
+
+          Bash, Python 3, PHP CLI, WP-CLI, and access to the authorized WordPress installation and its database.
+
+          ## Important limitations
+
+          This is a diagnostic aid, not a malware scanner, remediation utility, forensic tool or security certification. A zero exit code is not a security guarantee. Must-use plugins and drop-ins are inventoried but are not checksum-verified by this version. WordPress.org checksum coverage does not include every premium or custom plugin. Review findings and exclusions before taking action.
+          NOTES
+          gh release create "$RELEASE_TAG" \
+            --verify-tag \
+            --title "WordPress Security Operations Checklist v0.2.0" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --prerelease
+
+      - name: Verify published release
+        run: |
+          gh release view "$RELEASE_TAG" --json tagName,name,isPrerelease,isDraft,url
+          git ls-remote --tags origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}"
