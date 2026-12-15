@@ -39,16 +39,27 @@ The PHP CLI version and configuration used by WP-CLI can differ from the PHP ver
 
 ### Install WP-CLI if needed
 
-Follow the [official WP-CLI installation guide](https://make.wordpress.org/cli/handbook/guides/installing/). The recommended method uses the official PHAR build. Follow the guide's download-verification instructions before executing a downloaded PHAR.
+Follow the [official WP-CLI installation guide](https://make.wordpress.org/cli/handbook/guides/installing/). The recommended method uses the official PHAR build. The current WP-CLI release requires PHP 7.2.24 or later; check the requirements for the specific WP-CLI release you install.
 
-A typical system-wide PHAR installation on Linux is:
+A typical system-wide PHAR installation on Linux, with GPG signature verification, is:
 
 ```bash
+# Download the PHAR and its detached signature.
 curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar.asc
 
-# Verify the downloaded PHAR using the official instructions before running it.
+# Import the WP-CLI release signing key.
+curl -L https://raw.githubusercontent.com/wp-cli/builds/gh-pages/wp-cli.pgp | gpg --import
+
+# Verify the imported key fingerprint against the official WP-CLI documentation:
+# 63AF 7AA1 5067 C056 16FD DD88 A3A2 E8F2 26F0 BC06
+gpg --list-keys --with-fingerprint releases@wp-cli.org
+
+# Continue only after confirming the fingerprint, then verify the PHAR signature.
+gpg --verify wp-cli.phar.asc wp-cli.phar
+
+# Test the verified PHAR, then install it.
 php wp-cli.phar --info
-
 chmod +x wp-cli.phar
 sudo mv wp-cli.phar /usr/local/bin/wp
 
@@ -56,7 +67,7 @@ wp --info
 wp cli version
 ```
 
-The installation step using `sudo` requires administrator access. If you do not have it, use the per-user or package-manager method documented by WP-CLI. The `wp` command must be available in the site's user's `PATH`.
+The `sudo mv` command requires administrator access. If you do not have it, use the per-user or package-manager method documented by WP-CLI. The `wp` command must be available in the site's user's `PATH`. See the [official download verification guide](https://make.wordpress.org/cli/handbook/guides/verifying-downloads/) for alternative checksum verification and further details.
 
 ## 3. Find the WordPress root
 
