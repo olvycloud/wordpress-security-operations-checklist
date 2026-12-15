@@ -21,22 +21,7 @@ See the [Getting Started guide](GETTING_STARTED.md) for a step-by-step walkthrou
 
 The snapshot requires Bash, Python 3, PHP CLI, WP-CLI, and a Unix account that can access the WordPress installation and its database. The PHP CLI used by WP-CLI may differ from the PHP version used by the web server; check it with `wp --info`.
 
-If WP-CLI is not installed, follow the [official WP-CLI installation guide](https://make.wordpress.org/cli/handbook/guides/installing/). Use its instructions to download and verify the official PHAR or select an appropriate package-manager or per-user installation method. A typical system-wide PHAR installation is:
-
-```bash
-curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
-
-# Verify the PHAR using the official WP-CLI instructions before executing it.
-php wp-cli.phar --info
-
-chmod +x wp-cli.phar
-sudo mv wp-cli.phar /usr/local/bin/wp
-
-wp --info
-wp cli version
-```
-
-The `sudo mv` command requires administrator privileges. If you do not have them, use the per-user or package-manager method in the official guide. Ensure `wp` is available in the website Unix account's `PATH`. Run the snapshot as that account, never as root.
+If WP-CLI is not installed, follow the [Getting Started guide](GETTING_STARTED.md#install-wp-cli-if-needed) for installation and signature-verification instructions, or consult the [official WP-CLI installation guide](https://make.wordpress.org/cli/handbook/guides/installing/). Run the snapshot as the website's Unix account, never as root.
 
 ## Quick start
 
