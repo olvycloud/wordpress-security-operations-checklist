@@ -97,7 +97,7 @@ Capture the exit code immediately after the scan:
 ```bash
 bash scripts/wp-security-snapshot.sh /var/www/example.com/public
 scan_exit=$?
-printf 'Snapshot exit code: %s\\n' "$scan_exit"
+printf 'Snapshot exit code: %s\n' "$scan_exit"
 ```
 
 Do not treat an exit code of zero as proof that the site is secure. Read the report and understand the coverage limitations.
@@ -107,15 +107,15 @@ Do not treat an exit code of zero as proof that the site is secure. Read the rep
 Custom or intentionally modified plugins may not match WordPress.org checksums. You can exclude specific plugin slugs from checksum verification:
 
 ```bash
-bash scripts/wp-security-snapshot.sh /var/www/example.com/public \\
+bash scripts/wp-security-snapshot.sh /var/www/example.com/public \
   --exclude-checksums=custom-plugin,another-custom-plugin
 ```
 
 Update exclusions are separate. Use them only when an update is intentionally frozen:
 
 ```bash
-bash scripts/wp-security-snapshot.sh /var/www/example.com/public \\
-  --exclude-checksums=custom-plugin \\
+bash scripts/wp-security-snapshot.sh /var/www/example.com/public \
+  --exclude-checksums=custom-plugin \
   --exclude-updates=frozen-plugin
 ```
 
@@ -130,16 +130,16 @@ umask 077
 mkdir -p "$HOME/security-reports"
 chmod 700 "$HOME/security-reports"
 
-bash scripts/wp-security-snapshot.sh /var/www/example.com/public \\
-  --format=json \\
-  > "$HOME/security-reports/site-snapshot.json" \\
+bash scripts/wp-security-snapshot.sh /var/www/example.com/public \
+  --format=json \
+  > "$HOME/security-reports/site-snapshot.json" \
   2> "$HOME/security-reports/site-snapshot-errors.log"
 scan_exit=$?
 
 python3 -m json.tool "$HOME/security-reports/site-snapshot.json" > /dev/null
 json_exit=$?
 
-printf 'Snapshot exit: %s; JSON syntax check: %s\\n' "$scan_exit" "$json_exit"
+printf 'Snapshot exit: %s; JSON syntax check: %s\n' "$scan_exit" "$json_exit"
 ```
 
 A valid JSON document does not necessarily mean the scan succeeded; review both exit codes and the separate error log. Reports may contain sensitive site inventory and paths. Store them outside the web root, restrict permissions, and do not commit them to Git.
