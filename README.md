@@ -7,9 +7,21 @@ Designed for WordPress and WooCommerce site owners, agencies, and operations tea
 ## What this repository provides
 
 - [`CHECKLIST.md`](CHECKLIST.md): a reusable deployment and verification checklist.
-- [`scripts/wp-security-snapshot.sh`](scripts/wp-security-snapshot.sh): a **read-only** WP-CLI snapshot of core/plugin/theme versions, available updates, checksums, and scheduled tasks.
+- [`GETTING_STARTED.md`](GETTING_STARTED.md): step-by-step installation and usage instructions.
+- [`TESTING.md`](TESTING.md): sanitized project validation records and release checks.
+- [`scripts/wp-security-snapshot.sh`](scripts/wp-security-snapshot.sh): a diagnostic-only WP-CLI snapshot of core/plugin/theme versions, available updates, checksums, and scheduled tasks.
 
 The snapshot script does **not** make WordPress changes, disable plugins, update software, or run malware cleanup. It does contact WordPress.org for some checks and should be used with the website owner's authorization. Its output may reveal installed components and versions; do not publish customer reports without review.
+
+## Getting started
+
+See the [Getting Started guide](GETTING_STARTED.md) for a step-by-step walkthrough covering prerequisites, WP-CLI installation, running the snapshot, interpreting exit codes, configuring justified exceptions, and saving private reports.
+
+## Prerequisites
+
+The snapshot requires Bash, Python 3, PHP CLI, WP-CLI, and a Unix account that can access the WordPress installation and its database. The PHP CLI used by WP-CLI may differ from the PHP version used by the web server; check it with `wp --info`.
+
+If WP-CLI is not installed, follow the [Getting Started guide](GETTING_STARTED.md#install-wp-cli-if-needed) for installation and signature-verification instructions, or consult the [official WP-CLI installation guide](https://make.wordpress.org/cli/handbook/guides/installing/). Run the snapshot as the website's Unix account, never as root.
 
 ## Quick start
 
@@ -22,9 +34,84 @@ chmod +x scripts/wp-security-snapshot.sh
 ./scripts/wp-security-snapshot.sh /var/www/example.com/public
 ```
 
-The argument is the absolute directory containing `wp-config.php` or the appropriate WordPress root; modify it for your installation. WP-CLI must already be installed and able to access the website's database.
+The argument is the absolute directory containing `wp-config.php` or the appropriate WordPress root; modify it for your installation. Python 3 (standard library only), Bash and WP-CLI must already be installed. WP-CLI must be able to access the website's database.
 
-If you need to save the output, redirect it to a restricted location and protect it as operational information.
+### Diagnostic options
+
+```bash
+./scripts/wp-security-snapshot.sh --help
+./scripts/wp-security-snapshot.sh --version
+./scripts/wp-security-snapshot.sh /var/www/example.com/public --format=json
+./scripts/wp-security-snapshot.sh /var/www/example.com/public \
+  --exclude-checksums=custom-plugin \
+  --exclude-updates=frozen-plugin --timeout=120
+```
+
+Keep site-specific exceptions in local operational records. Checksum exceptions are not verified; update exceptions suppress only actionable update alerts. Both remain visible in inventory. Unknown exclusion names cause an incomplete result. Review exclusions regularly.
+
+Each regular plugin is checked separately, including inactive plugins. Must-use plugins and drop-ins are listed but not checksum-verified by this version. WordPress.org coverage is limited; a skipped check is not a pass. Update availability depends on WP-CLI and WordPress update metadata and may be stale or incomplete for proprietary plugins.
+
+Exit codes: `0` no actionable findings among completed checks (not a security guarantee); `1` findings requiring review; `2` invalid arguments, incomplete verification or execution errors. Incomplete checks take precedence over findings. JSON reports use schema version 1 and include raw command output; invocation errors are sent to stderr. Timeout is per command, not the entire scan. Reports contain sensitive inventory and paths.
+
+WP-CLI can load site configuration and must-use plugins even with `--skip-plugins --skip-themes`; WordPress update queries may refresh caches. Run only on trusted, authorized installations, as the site account. This is diagnostic-only, not a forensic isolation tool.
+
+### Development checks
+
+```bash
+bash -n scripts/wp-security-snapshot.sh
+shellcheck scripts/wp-security-snapshot.sh
+python3 -B -m unittest discover -s tests -v
+```
+
+
+### Saving private operational reports
+
+Text is the default output for interactive use. Use `--format=json` for machine-readable reports. The script does not automatically create log files.
+
+Run from the repository directory, as the site's Unix account. Choose a trusted report directory outside the web root and outside any Git working tree. Restrict its permissions before writing reports.
+
+```bash
+umask 077
+report_dir="$HOME/security-reports"
+mkdir -p -- "$report_dir" && chmod 700 -- "$report_dir"
+```
+
+Save a timestamped text report and display it in the terminal (Bash):
+
+```bash
+(
+  umask 077
+  set -o pipefail
+  report=$(mktemp "$report_dir/snapshot-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.log") || exit 2
+  bash scripts/wp-security-snapshot.sh /var/www/example.com/public 2>&1 | tee "$report"
+  codes=("${PIPESTATUS[@]}")
+  printf 'Snapshot exit code: %s\nLog write exit code: %s\nReport: %s\n' \
+    "${codes[0]}" "${codes[1]}" "$report"
+  if (( codes[1] != 0 )); then exit 2; fi
+  exit "${codes[0]}"
+)
+```
+
+Alternatively, save a JSON report, with stderr stored separately so it cannot corrupt the JSON document:
+
+```bash
+(
+  umask 077
+  report=$(mktemp "$report_dir/snapshot-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.json") || exit 2
+  bash scripts/wp-security-snapshot.sh /var/www/example.com/public --format=json \
+    > "$report" 2> "$report.stderr"
+  code=$?
+  printf 'Snapshot exit code: %s\nReport: %s\n' "$code" "$report"
+  python3 -m json.tool "$report" > /dev/null || exit 2
+  exit "$code"
+)
+```
+
+Replace the example path with the actual WordPress root and add locally approved exclusion options if needed. Exit codes `1` and `2` must be reviewed rather than discarded. A JSON syntax check alone does not establish a successful scan. Invalid arguments or other invocation failures may leave an empty or incomplete report; consult the separate stderr file.
+
+Keep reports and approved exceptions private, restrict access and protect backups. Establish a retention policy appropriate to your organization (for example, 90 days for routine reports, longer for incident evidence where required). This release does not implement automatic scheduling, retention or log rotation. Do not commit raw reports or site-specific configuration to GitHub.
+
+See [`TESTING.md`](TESTING.md) for sanitized project validation records.
 
 ## How to interpret results
 

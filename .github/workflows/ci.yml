@@ -1,0 +1,34 @@
+name: Diagnostics CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify checked-out revision
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          actual=$(git rev-parse HEAD)
+          if [ "$actual" != "$EXPECTED_SHA" ]; then
+            printf 'Unexpected checkout: expected %s, got %s\n' "$EXPECTED_SHA" "$actual" >&2
+            exit 1
+          fi
+      - name: Bash syntax and ShellCheck
+        run: |
+          bash -n scripts/wp-security-snapshot.sh
+          shellcheck scripts/wp-security-snapshot.sh
+      - name: Python unit tests
+        run: python3 -B -m unittest discover -s tests -v
+      - name: CLI smoke tests
+        run: |
+          bash scripts/wp-security-snapshot.sh --version
+          bash scripts/wp-security-snapshot.sh --help
