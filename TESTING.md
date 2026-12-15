@@ -20,9 +20,9 @@ Environment: Linux, authorized production WordPress installation, site Unix acco
 | Diagnostic summary and reported exit code | PASS |
 | Human-readable inventory tables | PASS |
 | Standalone JSON report and actual process exit code | Pending |
-| Latest human-readable summary and plugin integrity table on production | Pending |
+| Latest human-readable summary and plugin integrity table on production | PASS (2026-12-15) |
 
-The production scan returned no actionable findings among the completed checks, with explicit exceptions. This does not imply full security coverage or verification of excluded components. The final formatting improvements were made after the confirmed production scans.
+The production scan returned no actionable findings among the completed checks, with explicit exceptions. This does not imply full security coverage or verification of excluded components. The final formatting improvements were subsequently validated in a production scan on 2026-12-15. The scan returned `NO_ACTIONABLE_FINDINGS` with process exit code 0; two operator-approved plugin checksum exclusions were applied. This is a limited operational test, not a comprehensive security assessment.
 
 ### 2026-12-14 — Automated validation
 
