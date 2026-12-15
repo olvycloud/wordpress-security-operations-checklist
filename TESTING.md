@@ -2,7 +2,7 @@
 
 This document records confirmed validation of the toolkit, not the security status of any website. Production reports, hostnames, installation paths, component versions, client details, and site-specific exceptions must remain private.
 
-## v0.2.0 (unreleased)
+## v0.2.0 — published as a pre-release on 2026-12-15
 
 ### 2026-12-14 — Initial production validation
 
@@ -45,11 +45,18 @@ CI covers Bash syntax, ShellCheck, mocked Python unit tests, and CLI smoke tests
 
 These checks validate report generation and the tested installation only. They do not establish comprehensive security or compatibility with all WordPress environments.
 
-### Release validation still required
+### 2026-12-15 — Release validation and publication
 
-- Recheck CI on the final release candidate after documentation updates.
-- Review the complete pull request and merge it.
-- Create and verify the `v0.2.0` tag and GitHub pre-release.
+- Final release-candidate CI passed on the merged `main` branch.
+- The one-time publishing workflow repeated Bash syntax validation, ShellCheck, all 14 Python unit tests, and CLI smoke tests successfully.
+- Annotated tag `v0.2.0` was created and verified to point to commit `1aab6eb`.
+- GitHub pre-release was published successfully: [v0.2.0 release](https://github.com/olvycloud/wordpress-security-operations-checklist/releases/tag/v0.2.0).
+- The temporary one-time publishing workflow was removed from `main`; the permanent Diagnostics CI workflow remains enabled.
+
+Final main-branch CI:
+- [Diagnostics CI after release publication](https://github.com/olvycloud/wordpress-security-operations-checklist/actions/runs/49632139630).
+
+The release remains a pre-release intended for evaluation and feedback. Production validation was performed on one authorized WordPress installation; broader compatibility across different WordPress, WP-CLI, PHP, multisite, and premium-plugin environments has not been established.
 
 ## v0.1.0
 
