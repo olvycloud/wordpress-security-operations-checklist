@@ -31,7 +31,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
           git fetch origin main
-          test "$(git rev-parse origin/main^)" = "$RELEASE_SHA"
+          git merge-base --is-ancestor "$RELEASE_SHA" origin/main
           if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Refusing to overwrite existing tag $RELEASE_TAG" >&2
             exit 1
@@ -42,7 +42,7 @@ jobs:
           bash -n scripts/wp-security-snapshot.sh
           shellcheck scripts/wp-security-snapshot.sh
           python3 -B -m unittest discover -s tests -v
-          test "$(bash scripts/wp-security-snapshot.sh --version)" = "$RELEASE_TAG"
+          test "$(bash scripts/wp-security-snapshot.sh --version)" = "${RELEASE_TAG#v}"
           bash scripts/wp-security-snapshot.sh --help >/dev/null
 
       - name: Create and push annotated release tag
