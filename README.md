@@ -10,6 +10,7 @@ Designed for WordPress and WooCommerce site owners, agencies, and operations tea
 - [`GETTING_STARTED.md`](GETTING_STARTED.md): step-by-step installation and usage instructions.
 - [`TESTING.md`](TESTING.md): sanitized project validation records and release checks.
 - [`scripts/wp-security-snapshot.sh`](scripts/wp-security-snapshot.sh): a diagnostic-only WP-CLI snapshot of core/plugin/theme versions, available updates, checksums, and scheduled tasks.
+- [`woocommerce/SECURITY-CHECKLIST.md`](woocommerce/SECURITY-CHECKLIST.md): a WooCommerce-specific checklist covering checkout, payment integrations, API keys, webhooks, WAF rules, and store recovery.
 
 The snapshot script does **not** make WordPress changes, disable plugins, update software, or run malware cleanup. It does contact WordPress.org for some checks and should be used with the website owner's authorization. Its output may reveal installed components and versions; do not publish customer reports without review.
 
